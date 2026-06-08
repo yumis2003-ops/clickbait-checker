@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>見出しチェッカー | ニュースの釣り度・誇張度をAIがスピード判定</title>
+  <meta name="description" content="ニュース記事の見出しを入力するだけで、AIが誇張度合いや感情的な煽りを分析し、パーセンテージで警告表示。客観的なリライト案も同時に提示します。">
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap"
+    rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Main CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <!-- ポータル風ヘッダー -->
+  <header class="portal-header">
+    <div class="header-top">
+      <div class="header-container">
+        <div class="header-logo">
+          <span class="logo-red">Headline</span><span class="logo-blue">Analyzer</span>
+          <span class="logo-badge">AI判定モデル搭載</span>
+        </div>
+        <div class="header-search-bar">
+          <input type="text" id="dummy-search" placeholder="キーワードでニュースを検索..." disabled>
+          <button class="search-btn"><i data-lucide="search"></i></button>
+        </div>
+        <div class="header-actions">
+          <button id="theme-toggle" class="icon-btn" title="テーマ切り替え">
+            <i data-lucide="moon" id="theme-icon"></i>
+          </button>
+          <span class="current-date" id="header-date">2026年6月8日(月)</span>
+        </div>
+      </div>
+    </div>
+    <div class="header-nav">
+      <div class="header-container">
+        <nav class="nav-links">
+          <a href="#" class="nav-item active">釣り見出しチェッカー</a>
+          <a href="#" class="nav-item dummy">主要</a>
+          <a href="#" class="nav-item dummy">国内</a>
+          <a href="#" class="nav-item dummy">ビジネス</a>
+          <a href="#" class="nav-item dummy">IT・科学</a>
+          <a href="#" class="nav-item dummy">エンタメ</a>
+          <a href="#" class="nav-item dummy">スポーツ</a>
+          <a href="#" class="nav-item dummy">ライフ</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <!-- トピックスティッカー（お知らせ風） -->
+  <div class="topics-ticker">
+    <div class="ticker-container">
+      <span class="ticker-label"><i data-lucide="alert-circle"></i> トレンド警告</span>
+      <div class="ticker-content">
+        <span class="ticker-text">現在、SNS上で「衝撃の結末」「【緊急】」を含むクリックベイト記事が急増しています。不審なニュースはチェッカーで確認しましょう。</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- メインコンテンツ -->
+  <main class="main-layout">
+    <div class="main-container">
+      <!-- 左カラム: メイン解析エリア -->
+      <section class="analysis-section">
+        <!-- 入力カード -->
+        <div class="card input-card">
+          <div class="card-header">
+            <h2 class="card-title"><i data-lucide="shield-alert" class="icon-red"></i> ニュース見出しの「釣り度」を測定する</h2>
+            <p class="card-subtitle">調査したいニュースやブログの見出しを入力してください。誇張度合いや感情的な煽りを自動検出します。</p>
+          </div>
+          <div class="card-body">
+            <div class="input-wrapper">
+              <textarea id="headline-input" placeholder="例：【超悲報】あの有名タレントが電撃引退！？衝撃の理由と今後のヤバすぎる展開が明らかに…！"
+                maxlength="150"></textarea>
+              <div class="char-count"><span id="char-current">0</span>/150</div>
+            </div>
+
+            <div class="analysis-actions">
+              <button id="clear-btn" class="secondary-btn"><i data-lucide="rotate-ccw"></i> クリア</button>
+              <button id="analyze-btn" class="primary-btn"><i data-lucide="zap"></i> AI分析を実行する</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ローディング表示 -->
+        <div id="loading-spinner" class="loading-container hidden">
+          <div class="spinner"></div>
+          <p>見出しの言語パターンを分析中...</p>
+          <span class="loading-sub">感情スコア、誇張度、文法パターンを解析しています</span>
+        </div>
+
+        <!-- 結果表示カード (デフォルトは非表示) -->
+        <div id="result-card" class="card result-card hidden">
+          <div class="card-header result-header">
+            <h2 class="card-title"><i data-lucide="bar-chart-2"></i> 分析結果レポート</h2>
+            <div class="result-meta">
+              <span id="analysis-time">分析日時: --:--:--</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <!-- 総合スコア -->
+            <div class="score-overview">
+              <div class="score-gauge-container">
+                <div class="score-circle">
+                  <svg class="progress-svg" viewBox="0 0 120 120">
+                    <circle class="progress-bg" cx="60" cy="60" r="54"></circle>
+                    <circle class="progress-bar" id="score-progress" cx="60" cy="60" r="54"></circle>
+                  </svg>
+                  <div class="score-number-wrapper">
+                    <span class="score-value" id="score-val">0</span>
+                    <span class="score-percent">%</span>
+                  </div>
+                </div>
+                <div class="score-label">総合釣り度・誇張度</div>
+              </div>
+
+              <div class="verdict-container">
+                <div class="verdict-badge" id="verdict-tag">安全</div>
+                <h3 class="verdict-title" id="verdict-title">極めて客観的な見出しです</h3>
+                <p class="verdict-desc" id="verdict-desc">この見出しは感情的な煽りや情報の隠蔽が見られず、読者に事実をありのままに伝えています。</p>
+              </div>
+            </div>
+
+            <!-- 分析詳細パラメータ -->
+            <div class="analysis-details">
+              <h4 class="section-subtitle">詳細パラメータ分析</h4>
+              <div class="metrics-grid">
+                <!-- パラメータ1: 誇張度 -->
+                <div class="metric-item">
+                  <div class="metric-info">
+                    <span class="metric-name">誇張度 (Exaggeration)</span>
+                    <span class="metric-value" id="metric-exaggeration-val">0%</span>
+                  </div>
+                  <div class="metric-bar-bg">
+                    <div class="metric-bar-fill" id="metric-exaggeration-bar" style="width: 0%"></div>
+                  </div>
+                  <p class="metric-desc">事実を過剰に大きく見せる表現（「激震」「ヤバすぎる」「全米が」など）の有無。</p>
+                </div>
+
+                <!-- パラメータ2: 煽り度 -->
+                <div class="metric-item">
+                  <div class="metric-info">
+                    <span class="metric-name">感情煽り (Sensationalism)</span>
+                    <span class="metric-value" id="metric-sensationalism-val">0%</span>
+                  </div>
+                  <div class="metric-bar-bg">
+                    <div class="metric-bar-fill" id="metric-sensationalism-bar" style="width: 0%"></div>
+                  </div>
+                  <p class="metric-desc">恐怖、不安、怒り、過度な期待などの感情的な反応を引き起こす表現。</p>
+                </div>
+
+                <!-- パラメータ3: 情報不十分さ -->
+                <div class="metric-item">
+                  <div class="metric-info">
+                    <span class="metric-name">情報隠蔽度 (Clickbait Gap)</span>
+                    <span class="metric-value" id="metric-gap-val">0%</span>
+                  </div>
+                  <div class="metric-bar-bg">
+                    <div class="metric-bar-fill" id="metric-gap-bar" style="width: 0%"></div>
+                  </div>
+                  <p class="metric-desc">肝心な結論を隠し、クリックさせようとする構成（「〇〇した結果」「その正体とは」など）。</p>
+                </div>
+
+                <!-- パラメータ4: 記号・感嘆表現 -->
+                <div class="metric-item">
+                  <div class="metric-info">
+                    <span class="metric-name">記号・誇張符 (Punctuation)</span>
+                    <span class="metric-value" id="metric-punctuation-val">0%</span>
+                  </div>
+                  <div class="metric-bar-bg">
+                    <div class="metric-bar-fill" id="metric-punctuation-bar" style="width: 0%"></div>
+                  </div>
+                  <p class="metric-desc">「！」「？」「【】」「電撃」「緊急」など、注意を引くための記号や装飾表現。</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- AIによるリライト提案 -->
+            <div class="rewrite-container">
+              <div class="rewrite-header">
+                <h4><i data-lucide="sparkles" class="icon-gold"></i> AIによる客観的リライト提案</h4>
+                <span class="rewrite-badge">推奨</span>
+              </div>
+              <div class="rewrite-body">
+                <p class="original-text-label">元見出し</p>
+                <blockquote class="original-quote" id="rewrite-original">--</blockquote>
+
+                <p class="suggested-text-label">客観的・事実ベースの見出し（提案）</p>
+                <div class="suggested-box">
+                  <p class="suggested-text" id="rewrite-suggested">リライト案がここに生成されます。</p>
+                  <button id="copy-suggested-btn" class="copy-btn" title="クリップボードにコピー">
+                    <i data-lucide="copy"></i> コピー
+                  </button>
+                </div>
+                <div class="rewrite-reason">
+                  <strong>改善ポイント:</strong> <span id="rewrite-explanation">感情的な表現を排除し、事実関係を簡潔にまとめて記述しました。</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 検出された要注意キーワード -->
+            <div class="keyword-tags-container">
+              <h4 class="section-subtitle">検出された要注意表現</h4>
+              <div class="keyword-tags" id="detected-keywords">
+                <!-- 動的にタグを挿入 -->
+                <span class="no-keywords">要注意表現は検出されませんでした</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右カラム: サイドバー -->
+      <aside class="sidebar-section">
+        <!-- API設定カード -->
+        <div class="card settings-card">
+          <div class="card-header">
+            <h3 class="card-title"><i data-lucide="sliders"></i> 判定モード設定</h3>
+          </div>
+          <div class="card-body">
+            <div class="setting-group">
+              <label class="setting-label">判定エンジン</label>
+              <div class="radio-group">
+                <label class="radio-label">
+                  <input type="radio" name="engine-mode" value="local" checked>
+                  <span>高速ローカルモード (擬似AI)</span>
+                </label>
+                <label class="radio-label">
+                  <input type="radio" name="engine-mode" value="gemini">
+                  <span>高精度AIモード (Gemini連携)</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="api-key-container" class="setting-group hidden">
+              <label for="api-key-input" class="setting-label">Gemini APIキー</label>
+              <div class="api-input-wrapper">
+                <input type="password" id="api-key-input" placeholder="AI-zaSy... (APIキーを入力)">
+                <button id="toggle-key-visibility" class="key-icon-btn"><i data-lucide="eye"></i></button>
+              </div>
+              <p class="setting-help">APIキーはブラウザ(LocalStorage)に安全に保存されます。キーの作成はGoogle AI Studioから無料で行えます。</p>
+              <button id="save-key-btn" class="save-key-btn">キーを保存する</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 釣り見出し警戒ワードトレンド（ダミー統計データ） -->
+        <div class="card trend-card">
+          <div class="card-header">
+            <h3 class="card-title"><i data-lucide="trending-up"></i> 釣りワード検出頻度 (今週)</h3>
+          </div>
+          <div class="card-body">
+            <ul class="trend-list">
+              <li class="trend-item">
+                <span class="trend-rank">1</span>
+                <span class="trend-word">ヤバすぎる / 驚愕の</span>
+                <span class="trend-percentage red-text">92%</span>
+              </li>
+              <li class="trend-item">
+                <span class="trend-rank">2</span>
+                <span class="trend-word">〇〇した結果… / その正体とは</span>
+                <span class="trend-percentage red-text">88%</span>
+              </li>
+              <li class="trend-item">
+                <span class="trend-rank">3</span>
+                <span class="trend-word">【悲報】 / 【朗報】</span>
+                <span class="trend-percentage orange-text">79%</span>
+              </li>
+              <li class="trend-item">
+                <span class="trend-rank">4</span>
+                <span class="trend-word">ついに公開 / 電撃発表</span>
+                <span class="trend-percentage yellow-text">64%</span>
+              </li>
+              <li class="trend-item">
+                <span class="trend-rank">5</span>
+                <span class="trend-word">全米が泣いた / 世界が絶賛</span>
+                <span class="trend-percentage gray-text">45%</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- 履歴カード -->
+        <div class="card history-card">
+          <div class="card-header history-header">
+            <h3 class="card-title"><i data-lucide="history"></i> 解析履歴</h3>
+            <button id="clear-history-btn" class="clear-link-btn">すべて消去</button>
+          </div>
+          <div class="card-body padding-zero">
+            <ul class="history-list" id="history-list-element">
+              <!-- 動的に履歴を挿入 -->
+              <li class="history-empty">履歴がありません</li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="portal-footer">
+    <div class="footer-container">
+
+      <p class="copyright">&copy; 2026 yumis2003-ops. All Rights Reserved. (本サービスは判定シミュレーションツールです。)</p>
+    </div>
+  </footer>
+
+  <!-- Toast 通知コンテナ -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- JavaScript -->
+  <script src="app.js"></script>
+</body>
+
+</html>
